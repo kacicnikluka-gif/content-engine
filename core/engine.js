@@ -13,6 +13,7 @@ const { loadContextForOutlet } = require('./context-loader');
 const { callClaudeJSON } = require('./claude-cli');
 const { buildSpecialistPrompt, getOutletLabel } = require('./specialist-templates');
 const { getHumanVoiceRules, humanizeContent } = require('./humanizer');
+const { suggestVisuals, formatVisualForTelegram } = require('./visual-advisor');
 
 // Optional: discord integration (may not be present for all tenants)
 let discord = null;
@@ -688,7 +689,18 @@ async function runOutlet(outletId, cfg) {
       specialistLog.push(`*Humanizer:* ${scoreStr} (${rewrites} rewrite${rewrites !== 1 ? 's' : ''})${tellsStr}`);
     }
 
-    // Step 4: Store in memory
+    // Step 4: Visual content suggestion
+    let visualBrief = null;
+    const visualConfig = (cfg.raw().visual_advisor || {});
+    if (visualConfig.enabled !== false) {
+      console.log(`[${outlet.name}] Generating visual suggestion...`);
+      visualBrief = await suggestVisuals(content, outlet, topAngle);
+      if (visualBrief && visualBrief.primary) {
+        specialistLog.push(`*Visual:* ${visualBrief.primary.type} — _${(visualBrief.primary.subject || '').substring(0, 60)}_`);
+      }
+    }
+
+    // Step 5: Store in memory
     const { id } = memory.insertPost({
       platform:   outlet.platform,
       page:       outlet.page,
@@ -706,8 +718,16 @@ async function runOutlet(outletId, cfg) {
 
     if (content.topic_key) memory.recordTopic(content.topic_key, id);
 
-    // Step 4: Send to Telegram
+    // Step 6: Send to Telegram
     await sendDraftToTelegram(id, content, outlet, rankedArticles, specialistLog, topAngle);
+
+    // Step 6b: Send visual brief as follow-up Telegram message
+    if (visualBrief) {
+      const visualMsg = formatVisualForTelegram(visualBrief);
+      if (visualMsg) {
+        await telegram.sendMessage(`*${id} — Visual Brief*${visualMsg}`);
+      }
+    }
 
     // Step 5: Update state
     state.pending_drafts = state.pending_drafts || [];

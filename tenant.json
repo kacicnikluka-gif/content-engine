@@ -206,6 +206,13 @@
     }
   ],
 
+  "visual_advisor": {
+    "enabled": true,
+    "brand_colors": ["#3B82F6", "#1E293B", "#FFFFFF"],
+    "visual_style": "Clean, modern, data-driven. Prefer authentic over stock.",
+    "avoid_visuals": ["generic handshake photos", "overly polished corporate imagery", "clip art"]
+  },
+
   "humanizer": {
     "enabled": true,
     "pass_threshold": 7,
