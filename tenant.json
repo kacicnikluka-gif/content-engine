@@ -1,0 +1,244 @@
+{
+  "version": "1.0",
+
+  "tenant": {
+    "id": "my-company",
+    "name": "My Content Engine",
+    "company_name": "Your Company Name",
+    "website": "yourcompany.com",
+    "tagline": "Your tagline here",
+    "industry": "your industry (e.g., B2B SaaS, e-commerce, fintech)",
+    "timezone": "UTC",
+    "description": "One sentence describing what your company does and who it serves."
+  },
+
+  "voice": {
+    "tone": "Practical, direct, empowering. No hype.",
+    "personality": "Confident, honest, data-driven.",
+    "banned_words": [
+      "revolutionary", "game-changing", "seamless", "disrupt", "disrupting",
+      "innovate", "innovative", "cutting-edge", "state-of-the-art",
+      "leverage", "synergy", "ecosystem", "empower", "journey", "passion"
+    ],
+    "required_hashtags": ["#YourCompany"],
+    "rotating_hashtags": [
+      "#YourIndustry", "#YourNiche"
+    ],
+    "post_structure": "Hook (specific number or pattern) → Context (2-3 sentences) → Company angle (logical, never forced) → Single clear CTA → Hashtags (5-8 max)"
+  },
+
+  "founder": {
+    "name": "Your Name",
+    "full_name": "Your Full Name",
+    "title": "Founder & CEO",
+    "background": "Brief background — previous companies, expertise, location.",
+    "voice_context_key": "founder_voice",
+    "linkedin_posts_context_key": "founder_posts",
+    "comment_rules": "Max 5-6 lines. No bullets. Start with substance (insight, number, contrarian take). End with genuine question. Company mentioned at most once."
+  },
+
+  "outlets": [
+    {
+      "id": "COMPANY_LINKEDIN",
+      "name": "Company LinkedIn",
+      "platform": "linkedin",
+      "page": "company",
+      "format": "linkedin_post",
+      "id_prefix": "CL",
+      "state_file": "state/company_linkedin_state.json",
+      "approved_dir": "approved_posts",
+      "context_keys": ["platform", "brand", "icp"],
+      "memory_agent": "content_engine",
+      "specialist_role": "content_creator",
+      "brand_guardian_role": "brand_guardian",
+      "cron": "0 8 * * 1,3,5",
+      "cron_label": "Mon/Wed/Fri 08:00",
+      "goal": "Build awareness and drive signups. Every post should make our target customer stop scrolling and consider our solution.",
+      "active": true
+    },
+    {
+      "id": "FOUNDER_LINKEDIN",
+      "name": "Founder LinkedIn",
+      "platform": "linkedin",
+      "page": "personal",
+      "format": "linkedin_post",
+      "id_prefix": "FL",
+      "state_file": "state/founder_linkedin_state.json",
+      "approved_dir": "approved_posts",
+      "context_keys": ["founder_voice", "platform"],
+      "memory_agent": "founder_linkedin",
+      "specialist_role": "founder_post_writer",
+      "brand_guardian_role": null,
+      "cron": "30 8 * * 2,4",
+      "cron_label": "Tue/Thu 08:30",
+      "goal": "Build personal credibility and thought leadership. Focus on building-in-public updates and contrarian industry takes.",
+      "active": true
+    },
+    {
+      "id": "COMPANY_BLOG",
+      "name": "Company Blog",
+      "platform": "blog",
+      "page": "company",
+      "format": "blog_article",
+      "id_prefix": "CB",
+      "state_file": "state/company_blog_state.json",
+      "approved_dir": "approved_posts",
+      "context_keys": ["platform", "brand", "icp"],
+      "memory_agent": "company_blog",
+      "specialist_role": "blog_writer",
+      "brand_guardian_role": "brand_guardian",
+      "cron": "0 9 * * 6",
+      "cron_label": "Saturday 09:00",
+      "goal": "SEO authority for core keywords in our industry. Every article should target a long-tail keyword our ICP searches for.",
+      "active": true
+    },
+    {
+      "id": "COMPANY_NEWSLETTER",
+      "name": "Company Newsletter",
+      "platform": "newsletter",
+      "page": "company",
+      "format": "newsletter",
+      "id_prefix": "NL",
+      "state_file": "state/newsletter_state.json",
+      "approved_dir": "approved_posts",
+      "context_keys": ["platform", "brand", "icp", "newsletter_format"],
+      "memory_agent": "newsletter",
+      "specialist_role": "newsletter_writer",
+      "brand_guardian_role": "brand_guardian",
+      "cron": "30 7 * * 1",
+      "cron_label": "Monday 07:30",
+      "goal": "Build a loyal subscriber base. Deliver industry intel they can't get elsewhere. Target: 40% open rate.",
+      "active": true
+    }
+  ],
+
+  "news_sources": [
+    { "name": "Example Industry Blog", "url": "https://example.com/feed/", "tier": 1, "topics": ["your", "industry", "keywords"] },
+    { "name": "TechCrunch", "url": "https://techcrunch.com/feed/", "tier": 2, "topics": ["technology", "startups", "funding"] },
+    { "name": "BBC Business", "url": "https://feeds.bbci.co.uk/news/business/rss.xml", "tier": 3, "topics": ["economy", "trade", "policy"] },
+    { "name": "Hacker News", "url": "https://hnrss.org/frontpage", "tier": 3, "topics": ["tech", "startups", "engineering"] }
+  ],
+
+  "news_config": {
+    "max_per_source": 3,
+    "tier_quotas": { "1": 8, "2": 5, "3": 4 },
+    "news_ratio": 0.65,
+    "user_agent": "ContentEngine-bot/1.0"
+  },
+
+  "community_channels": {
+    "reddit": {
+      "enabled": false,
+      "method": "chrome_cdp",
+      "persona": "community_builder",
+      "voice_context_key": "reddit_voice",
+      "max_comments_per_scan": 5,
+      "tiers": {
+        "tier1": {
+          "schedule": "0 */8 * * *",
+          "schedule_label": "Every 8h",
+          "subreddits": [
+            { "name": "your_industry_sub", "pitch_allowed": false, "strategy": "Expert answers only. Build credibility." },
+            { "name": "another_relevant_sub", "pitch_allowed": false, "strategy": "Thought leadership. Data-driven takes." }
+          ]
+        },
+        "tier2": {
+          "schedule": "0 */12 * * *",
+          "schedule_label": "Every 12h",
+          "subreddits": [
+            { "name": "smallbusiness", "pitch_allowed": true, "strategy": "Help with questions in your domain. Mention company only after full answer." },
+            { "name": "Entrepreneur", "pitch_allowed": true, "strategy": "Founder-to-founder. Building in public angle." }
+          ]
+        }
+      },
+      "ideas_schedule": "0 9 * * 1",
+      "ideas_schedule_label": "Monday 09:00"
+    },
+    "scanner": {
+      "enabled": true,
+      "schedule": "0 7,13,19,1 * * *",
+      "schedule_label": "Every 6h (07:00/13:00/19:00/01:00)",
+      "max_engagements_per_scan": 5,
+      "keywords": [
+        "your industry keyword 1",
+        "your industry keyword 2",
+        "your product category",
+        "competitor name news"
+      ]
+    }
+  },
+
+  "owned_topics": [
+    {
+      "id": "how_it_works",
+      "category": "platform",
+      "title": "How our product/service works",
+      "angle": "Break down the mechanics — what happens step by step and why it's different.",
+      "outlets": "*"
+    },
+    {
+      "id": "industry_problem",
+      "category": "platform",
+      "title": "The core problem we solve",
+      "angle": "Quantify the problem with real data, then show how we address it.",
+      "outlets": "*"
+    },
+    {
+      "id": "founding_story",
+      "category": "founder",
+      "title": "The founding story",
+      "angle": "Why the founder started building this — the real pain point that triggered it.",
+      "outlets": "*"
+    },
+    {
+      "id": "building_in_public",
+      "category": "founder",
+      "title": "Building in public",
+      "angle": "Current milestone, honest setback, or decision-making process.",
+      "outlets": "*"
+    },
+    {
+      "id": "customer_success",
+      "category": "social_proof",
+      "title": "Customer success story",
+      "angle": "Real results from a real user — specific numbers and outcomes.",
+      "outlets": "*"
+    }
+  ],
+
+  "humanizer": {
+    "enabled": true,
+    "pass_threshold": 7,
+    "max_rewrites": 2,
+    "custom_rules": "",
+    "writing_samples_context_key": null
+  },
+
+  "specialist_overrides": {
+    "brand_guardian": {
+      "extra_rules": "Required hashtags from config must always be present."
+    },
+    "content_creator": {
+      "extra_rules": "Never start with 'I' or 'We'. Start with the situation or the number."
+    }
+  },
+
+  "notifications": {
+    "telegram": {
+      "enabled": true,
+      "bot_token_env": "TELEGRAM_BOT_TOKEN",
+      "chat_id_env": "TELEGRAM_CHAT_ID"
+    },
+    "discord": {
+      "enabled": false,
+      "webhook_url_env": "DISCORD_WEBHOOK_URL",
+      "channel_id_env": "DISCORD_CHANNEL_ID",
+      "bot_token_env": "DISCORD_BOT_TOKEN"
+    }
+  },
+
+  "dashboard": {
+    "port": 3737,
+    "host": "127.0.0.1"
+  }
+}

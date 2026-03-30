@@ -1,0 +1,22 @@
+{
+  "name": "config-driven-content-engine",
+  "version": "1.0.0",
+  "description": "White-label multi-agent content engine — configure any business from the dashboard",
+  "main": "start.js",
+  "scripts": {
+    "start": "node start.js",
+    "dashboard": "node dashboard/server.js",
+    "db:stats": "node -e \"const m=require('./core/memory'); m.init().then(()=>m.printStats())\"",
+    "db:history": "node -e \"const m=require('./core/memory'); m.init().then(()=>m.printHistory())\""
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "node-cron": "^3.0.3",
+    "node-fetch": "^2.7.0",
+    "playwright": "^1.40.0",
+    "sql.js": "^1.10.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

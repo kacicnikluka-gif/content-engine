@@ -1,0 +1,21 @@
+version: '3.8'
+
+services:
+  engine:
+    build: .
+    container_name: content_engine
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - engine_memory:/app/memory
+      - engine_state:/app/state
+      - engine_approved:/app/approved_posts
+      - ./tenant.json:/app/tenant.json
+      - ./context:/app/context
+    ports:
+      - "3737:3737"
+
+volumes:
+  engine_memory:
+  engine_state:
+  engine_approved:

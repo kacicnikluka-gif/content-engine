@@ -1,0 +1,1887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Content Engine Dashboard</title>
+<style>
+/* --- Reset & Base --- */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0f172a;
+  --card: #1e293b;
+  --card-hover: #253349;
+  --border: #334155;
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --text: #e2e8f0;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --error: #ef4444;
+  --info: #06b6d4;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2);
+  --shadow-lg: 0 4px 12px rgba(0,0,0,0.4);
+  --transition: 150ms ease;
+}
+html { font-size: 14px; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.5;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+input, textarea, select, button { font-family: inherit; font-size: inherit; }
+
+/* --- Layout --- */
+.app-header {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  height: 56px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.app-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-right: 32px;
+  white-space: nowrap;
+}
+.app-title span { color: var(--accent); }
+
+/* --- Tabs --- */
+.tab-bar {
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  flex: 1;
+  scrollbar-width: none;
+}
+.tab-bar::-webkit-scrollbar { display: none; }
+.tab-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  padding: 0 16px;
+  height: 56px;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 2px solid transparent;
+  transition: color var(--transition), border-color var(--transition);
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+.tab-icon { font-size: 1.1rem; }
+
+/* --- Main Content --- */
+.main { padding: 24px; max-width: 1400px; margin: 0 auto; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* --- Cards --- */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+.card-title {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-title .icon { color: var(--accent); }
+
+/* --- Grid helpers --- */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.grid-auto { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.flex-row { display: flex; gap: 12px; align-items: center; }
+.flex-between { display: flex; justify-content: space-between; align-items: center; }
+.flex-wrap { flex-wrap: wrap; }
+.gap-sm { gap: 8px; }
+.gap-md { gap: 16px; }
+.gap-lg { gap: 24px; }
+.mb-sm { margin-bottom: 8px; }
+.mb-md { margin-bottom: 16px; }
+.mb-lg { margin-bottom: 24px; }
+.mt-md { margin-top: 16px; }
+.mt-lg { margin-top: 24px; }
+
+/* --- Stats --- */
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px 20px;
+  box-shadow: var(--shadow);
+}
+.stat-label { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.stat-value { font-size: 1.75rem; font-weight: 700; margin-top: 4px; }
+.stat-sub { font-size: 0.8rem; color: var(--text-dim); margin-top: 2px; }
+
+/* --- Badges --- */
+.badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+.badge-success { background: rgba(34,197,94,0.15); color: var(--success); }
+.badge-warning { background: rgba(245,158,11,0.15); color: var(--warning); }
+.badge-error { background: rgba(239,68,68,0.15); color: var(--error); }
+.badge-info { background: rgba(6,182,212,0.15); color: var(--info); }
+.badge-muted { background: rgba(148,163,184,0.15); color: var(--text-muted); }
+.badge-accent { background: rgba(59,130,246,0.15); color: var(--accent); }
+
+/* --- Tables --- */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th {
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+td {
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(51,65,85,0.5);
+  font-size: 0.85rem;
+}
+tr:hover td { background: rgba(59,130,246,0.04); }
+td.truncate { max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* --- Forms --- */
+.form-group { margin-bottom: 14px; }
+.form-group label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+  font-weight: 500;
+}
+.form-input, .form-select, .form-textarea {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  color: var(--text);
+  transition: border-color var(--transition);
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(59,130,246,0.2);
+}
+.form-textarea { resize: vertical; min-height: 80px; font-family: inherit; }
+.form-input::placeholder, .form-textarea::placeholder { color: var(--text-dim); }
+.form-select { cursor: pointer; }
+.form-select option { background: var(--card); color: var(--text); }
+.form-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.form-check input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.form-inline { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* --- Buttons --- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  cursor: pointer;
+  font-weight: 500;
+  font-size: 0.85rem;
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-secondary { background: transparent; border-color: var(--border); color: var(--text-muted); }
+.btn-secondary:hover { border-color: var(--text-muted); color: var(--text); }
+.btn-danger { background: transparent; border-color: var(--error); color: var(--error); }
+.btn-danger:hover { background: rgba(239,68,68,0.1); }
+.btn-sm { padding: 4px 10px; font-size: 0.8rem; }
+.btn-icon { padding: 6px 8px; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* --- Tag Input --- */
+.tag-input-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 6px 8px;
+  min-height: 38px;
+  cursor: text;
+  transition: border-color var(--transition);
+}
+.tag-input-wrap:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(59,130,246,0.2);
+}
+.tag-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(59,130,246,0.15);
+  color: var(--accent);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+}
+.tag-item .tag-remove {
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  opacity: 0.6;
+}
+.tag-item .tag-remove:hover { opacity: 1; }
+.tag-input-field {
+  border: none;
+  background: none;
+  color: var(--text);
+  outline: none;
+  flex: 1;
+  min-width: 80px;
+  font-size: 0.85rem;
+}
+
+/* --- Modal / Dialog --- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  min-width: 380px;
+  max-width: 90vw;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow-lg);
+}
+.modal-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 16px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+
+/* --- Toast --- */
+.toast-container {
+  position: fixed;
+  top: 68px;
+  right: 24px;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.toast {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 20px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 280px;
+  animation: toastIn 250ms ease;
+  font-size: 0.85rem;
+}
+.toast.toast-success { border-left: 3px solid var(--success); }
+.toast.toast-error { border-left: 3px solid var(--error); }
+.toast.toast-info { border-left: 3px solid var(--info); }
+.toast-icon { font-size: 1.2rem; }
+@keyframes toastIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+
+/* --- Loading --- */
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 600ms linear infinite;
+  display: inline-block;
+}
+.loading-full {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 60px;
+  gap: 12px;
+  color: var(--text-muted);
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* --- Context Editor --- */
+.context-layout {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 16px;
+  min-height: 500px;
+}
+.context-sidebar {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 12px;
+  overflow-y: auto;
+}
+.context-file-item {
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.85rem;
+  transition: background var(--transition);
+}
+.context-file-item:hover { background: var(--card-hover); }
+.context-file-item.active { background: rgba(59,130,246,0.15); color: var(--accent); }
+.context-file-item .del-btn {
+  opacity: 0;
+  background: none;
+  border: none;
+  color: var(--error);
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 0 4px;
+}
+.context-file-item:hover .del-btn { opacity: 0.6; }
+.context-file-item .del-btn:hover { opacity: 1; }
+.context-editor {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+}
+.context-editor-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.context-editor textarea {
+  flex: 1;
+  width: 100%;
+  background: var(--bg);
+  border: none;
+  color: var(--text);
+  padding: 16px;
+  font-family: 'Consolas', 'Monaco', monospace;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  resize: none;
+  outline: none;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+/* --- Schedule --- */
+.schedule-grid {
+  display: grid;
+  grid-template-columns: 140px repeat(7, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.schedule-cell {
+  background: var(--card);
+  padding: 8px 10px;
+  font-size: 0.8rem;
+  min-height: 40px;
+}
+.schedule-header {
+  background: var(--bg);
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  letter-spacing: 0.5px;
+}
+.schedule-label {
+  background: var(--bg);
+  font-weight: 500;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+}
+.schedule-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+
+/* --- Logs --- */
+.log-view {
+  background: #0a0e1a;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  font-family: 'Consolas', 'Monaco', monospace;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  padding: 12px 16px;
+  max-height: 360px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  color: #a0aec0;
+}
+.log-line-error { color: var(--error); }
+.log-line-warn { color: var(--warning); }
+.log-line-info { color: var(--info); }
+.log-line-success { color: var(--success); }
+
+/* --- Toggle Switch --- */
+.toggle {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  display: inline-block;
+}
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+  position: absolute;
+  inset: 0;
+  background: var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background var(--transition);
+}
+.toggle-slider::before {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  left: 3px;
+  bottom: 3px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform var(--transition);
+}
+.toggle input:checked + .toggle-slider { background: var(--accent); }
+.toggle input:checked + .toggle-slider::before { transform: translateX(18px); }
+
+/* --- Section divider --- */
+.section-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+  margin-top: 24px;
+}
+.section-title:first-child { margin-top: 0; }
+
+/* --- Empty state --- */
+.empty-state {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--text-dim);
+}
+.empty-state .icon { font-size: 2.5rem; margin-bottom: 12px; display: block; }
+</style>
+</head>
+<body>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<!-- Header & Tabs -->
+<header class="app-header">
+  <div class="app-title"><span>&#9670;</span> Content Engine</div>
+  <nav class="tab-bar" id="tabBar">
+    <button class="tab-btn active" data-tab="overview"><span class="tab-icon">&#9632;</span> Overview</button>
+    <button class="tab-btn" data-tab="outlets"><span class="tab-icon">&#9654;</span> Outlets</button>
+    <button class="tab-btn" data-tab="context"><span class="tab-icon">&#9998;</span> Context</button>
+    <button class="tab-btn" data-tab="voice"><span class="tab-icon">&#9835;</span> Voice & Brand</button>
+    <button class="tab-btn" data-tab="news"><span class="tab-icon">&#9733;</span> News Sources</button>
+    <button class="tab-btn" data-tab="community"><span class="tab-icon">&#9784;</span> Community</button>
+    <button class="tab-btn" data-tab="topics"><span class="tab-icon">&#9776;</span> Topics</button>
+    <button class="tab-btn" data-tab="schedule"><span class="tab-icon">&#9200;</span> Schedule</button>
+    <button class="tab-btn" data-tab="logs"><span class="tab-icon">&#9881;</span> Logs & Feed</button>
+  </nav>
+</header>
+
+<main class="main">
+  <!-- ========== Tab: Overview ========== -->
+  <div class="tab-panel active" id="panel-overview">
+    <div id="overviewLoading" class="loading-full"><div class="spinner"></div> Loading overview...</div>
+    <div id="overviewContent" style="display:none;">
+      <!-- Engine header -->
+      <div class="flex-between mb-lg">
+        <div>
+          <h2 id="engineName" style="font-size:1.3rem; font-weight:700;"></h2>
+          <p id="engineDesc" class="stat-sub" style="margin-top:4px;"></p>
+        </div>
+        <div id="engineStatus"></div>
+      </div>
+
+      <!-- PM2 Stats -->
+      <div class="section-title">Process Status</div>
+      <div class="grid-4 mb-lg" id="pm2Stats"></div>
+
+      <!-- DB Stats -->
+      <div class="section-title">Database</div>
+      <div class="grid-4 mb-lg" id="dbStats"></div>
+
+      <!-- Posts by status -->
+      <div class="section-title">Posts by Status</div>
+      <div class="flex-row flex-wrap gap-sm mb-lg" id="postStatusBadges"></div>
+
+      <!-- Recent posts -->
+      <div class="card mb-lg">
+        <div class="card-title"><span class="icon">&#9656;</span> Recent Posts</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Outlet</th><th>Headline</th><th>Status</th><th>Date</th></tr></thead>
+            <tbody id="recentPostsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Top topics -->
+      <div class="card">
+        <div class="card-title"><span class="icon">&#9733;</span> Top Topics</div>
+        <div id="topTopics"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Tab: Outlets ========== -->
+  <div class="tab-panel" id="panel-outlets">
+    <div class="flex-between mb-lg">
+      <h2 style="font-size:1.2rem; font-weight:700;">Outlets</h2>
+      <button class="btn btn-primary" onclick="openOutletForm()">+ Add Outlet</button>
+    </div>
+    <div id="outletsLoading" class="loading-full"><div class="spinner"></div> Loading outlets...</div>
+    <div class="grid-auto" id="outletsGrid"></div>
+  </div>
+
+  <!-- ========== Tab: Context ========== -->
+  <div class="tab-panel" id="panel-context">
+    <div class="context-layout">
+      <div class="context-sidebar">
+        <button class="btn btn-primary btn-sm mb-md" style="width:100%;" onclick="newContextFile()">+ New File</button>
+        <div id="contextFileList"></div>
+      </div>
+      <div class="context-editor" id="contextEditor">
+        <div class="context-editor-header">
+          <span id="contextFileName" style="font-weight:600;">Select a file</span>
+          <div class="flex-row gap-sm">
+            <span id="contextAutoSave" style="font-size:0.75rem; color:var(--text-dim);"></span>
+            <button class="btn btn-primary btn-sm" onclick="saveContextFile()" id="contextSaveBtn" disabled>Save</button>
+          </div>
+        </div>
+        <textarea id="contextTextarea" placeholder="Select a file from the sidebar to edit..." disabled></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Tab: Voice & Brand ========== -->
+  <div class="tab-panel" id="panel-voice">
+    <div id="voiceLoading" class="loading-full"><div class="spinner"></div> Loading voice settings...</div>
+    <div id="voiceContent" style="display:none;">
+      <div class="grid-2 gap-lg">
+        <!-- Voice settings -->
+        <div class="card">
+          <div class="card-title"><span class="icon">&#9835;</span> Voice Settings</div>
+          <div class="form-group">
+            <label>Tone</label>
+            <textarea class="form-textarea" id="voiceTone" rows="3"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Personality</label>
+            <textarea class="form-textarea" id="voicePersonality" rows="3"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Banned Words</label>
+            <div id="voiceBannedWords"></div>
+          </div>
+          <div class="form-group">
+            <label>Required Hashtags</label>
+            <div id="voiceRequiredHashtags"></div>
+          </div>
+          <div class="form-group">
+            <label>Rotating Hashtags</label>
+            <div id="voiceRotatingHashtags"></div>
+          </div>
+          <div class="form-group">
+            <label>Post Structure</label>
+            <textarea class="form-textarea" id="voicePostStructure" rows="4"></textarea>
+          </div>
+          <button class="btn btn-primary mt-md" onclick="saveVoice()">Save Voice Settings</button>
+        </div>
+
+        <!-- Founder settings -->
+        <div class="card">
+          <div class="card-title"><span class="icon">&#9734;</span> Founder Settings</div>
+          <div class="form-group">
+            <label>Name</label>
+            <input class="form-input" id="founderName" />
+          </div>
+          <div class="form-group">
+            <label>Full Name</label>
+            <input class="form-input" id="founderFullName" />
+          </div>
+          <div class="form-group">
+            <label>Title</label>
+            <input class="form-input" id="founderTitle" />
+          </div>
+          <div class="form-group">
+            <label>Background</label>
+            <textarea class="form-textarea" id="founderBackground" rows="4"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Comment Rules</label>
+            <textarea class="form-textarea" id="founderCommentRules" rows="4"></textarea>
+          </div>
+          <button class="btn btn-primary mt-md" onclick="saveFounder()">Save Founder Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Tab: News Sources ========== -->
+  <div class="tab-panel" id="panel-news">
+    <div class="flex-between mb-lg">
+      <h2 style="font-size:1.2rem; font-weight:700;">News Sources</h2>
+      <button class="btn btn-primary" onclick="addNewsSource()">+ Add Source</button>
+    </div>
+    <div id="newsLoading" class="loading-full"><div class="spinner"></div> Loading news sources...</div>
+    <div id="newsContent" style="display:none;">
+      <div class="card mb-lg">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>URL</th><th>Tier</th><th>Topics</th><th></th></tr></thead>
+            <tbody id="newsSourcesBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="section-title">News Config</div>
+      <div class="card">
+        <div class="form-inline">
+          <div class="form-group">
+            <label>Max Per Source</label>
+            <input class="form-input" id="newsMaxPerSource" type="number" />
+          </div>
+          <div class="form-group">
+            <label>Tier 1 Quota</label>
+            <input class="form-input" id="newsTier1Quota" type="number" />
+          </div>
+          <div class="form-group">
+            <label>Tier 2 Quota</label>
+            <input class="form-input" id="newsTier2Quota" type="number" />
+          </div>
+          <div class="form-group">
+            <label>Tier 3 Quota</label>
+            <input class="form-input" id="newsTier3Quota" type="number" />
+          </div>
+          <div class="form-group">
+            <label>News Ratio</label>
+            <input class="form-input" id="newsRatio" type="number" step="0.1" min="0" max="1" />
+          </div>
+        </div>
+        <button class="btn btn-primary mt-md" onclick="saveNewsConfig()">Save Config</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Tab: Community ========== -->
+  <div class="tab-panel" id="panel-community">
+    <div id="communityLoading" class="loading-full"><div class="spinner"></div> Loading community settings...</div>
+    <div id="communityContent" style="display:none;">
+      <!-- Reddit section -->
+      <div class="card mb-lg">
+        <div class="card-title flex-between">
+          <span><span class="icon">&#9784;</span> Reddit</span>
+          <label class="toggle">
+            <input type="checkbox" id="redditEnabled" onchange="saveCommunity()" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="form-inline mb-md">
+          <div class="form-group">
+            <label>Max Comments Per Scan</label>
+            <input class="form-input" id="redditMaxComments" type="number" />
+          </div>
+          <div class="form-group">
+            <label>Ideas Schedule</label>
+            <input class="form-input" id="redditIdeasSchedule" placeholder="e.g., Monday 09:00" />
+          </div>
+        </div>
+
+        <div class="section-title">Tier 1 Subreddits (Credibility)</div>
+        <div class="table-wrap mb-md">
+          <table>
+            <thead><tr><th>Subreddit</th><th>Pitch Allowed</th><th>Strategy</th><th>Schedule</th><th></th></tr></thead>
+            <tbody id="tier1Subs"></tbody>
+          </table>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="addSubreddit(1)">+ Add Tier 1</button>
+
+        <div class="section-title">Tier 2 Subreddits (Acquisition)</div>
+        <div class="table-wrap mb-md">
+          <table>
+            <thead><tr><th>Subreddit</th><th>Pitch Allowed</th><th>Strategy</th><th>Schedule</th><th></th></tr></thead>
+            <tbody id="tier2Subs"></tbody>
+          </table>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="addSubreddit(2)">+ Add Tier 2</button>
+      </div>
+
+      <!-- Scanner section -->
+      <div class="card">
+        <div class="card-title flex-between">
+          <span><span class="icon">&#9881;</span> LinkedIn Scanner</span>
+          <label class="toggle">
+            <input type="checkbox" id="scannerEnabled" onchange="saveCommunity()" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="form-inline mb-md">
+          <div class="form-group">
+            <label>Schedule</label>
+            <input class="form-input" id="scannerSchedule" placeholder="e.g., every 6h" />
+          </div>
+          <div class="form-group">
+            <label>Max Engagements Per Scan</label>
+            <input class="form-input" id="scannerMaxEngagements" type="number" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Keywords</label>
+          <div id="scannerKeywords"></div>
+        </div>
+        <button class="btn btn-primary mt-md" onclick="saveCommunity()">Save Community Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Tab: Topics ========== -->
+  <div class="tab-panel" id="panel-topics">
+    <div class="flex-between mb-lg">
+      <h2 style="font-size:1.2rem; font-weight:700;">Owned Topics</h2>
+      <button class="btn btn-primary" onclick="addTopic()">+ Add Topic</button>
+    </div>
+    <div id="topicsLoading" class="loading-full"><div class="spinner"></div> Loading topics...</div>
+    <div class="card" id="topicsContent" style="display:none;">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Category</th><th>Title</th><th>Angle</th><th>Outlets</th><th></th></tr></thead>
+          <tbody id="topicsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Tab: Schedule ========== -->
+  <div class="tab-panel" id="panel-schedule">
+    <h2 style="font-size:1.2rem; font-weight:700;" class="mb-lg">Schedule Overview</h2>
+    <div id="scheduleLoading" class="loading-full"><div class="spinner"></div> Loading schedule...</div>
+    <div id="scheduleContent" style="display:none;">
+      <div class="card">
+        <div id="scheduleGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Tab: Logs & Feed ========== -->
+  <div class="tab-panel" id="panel-logs">
+    <div class="flex-between mb-md">
+      <h2 style="font-size:1.2rem; font-weight:700;">Logs & Feed</h2>
+      <div class="flex-row gap-sm">
+        <button class="btn btn-secondary btn-sm" onclick="refreshLogs()">Refresh</button>
+        <span style="font-size:0.75rem; color:var(--text-dim);" id="logsAutoRefresh">Auto-refresh: 30s</span>
+      </div>
+    </div>
+    <div class="card mb-lg">
+      <div class="card-title flex-between">
+        <span><span class="icon">&#9881;</span> PM2 Stdout</span>
+        <button class="btn btn-secondary btn-sm" onclick="scrollLogBottom('pm2Log')">Scroll to bottom</button>
+      </div>
+      <div class="log-view" id="pm2Log">Loading logs...</div>
+    </div>
+    <div class="card">
+      <div class="card-title flex-between">
+        <span><span class="icon">&#9993;</span> Telegram Feed</span>
+        <button class="btn btn-secondary btn-sm" onclick="scrollLogBottom('telegramLog')">Scroll to bottom</button>
+      </div>
+      <div class="log-view" id="telegramLog">Loading feed...</div>
+    </div>
+  </div>
+</main>
+
+<script>
+// =============================================================================
+// --- Core Utilities ---
+// =============================================================================
+
+const API = '/api';
+
+async function apiFetch(path, opts = {}) {
+  try {
+    const res = await fetch(`${API}${path}`, {
+      headers: { 'Content-Type': 'application/json', ...opts.headers },
+      ...opts,
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => res.statusText);
+      throw new Error(`${res.status}: ${errText}`);
+    }
+    const ct = res.headers.get('content-type') || '';
+    if (ct.includes('application/json')) return res.json();
+    return res.text();
+  } catch (err) {
+    if (err.message.includes('Failed to fetch')) {
+      throw new Error('Network error: unable to reach the API server.');
+    }
+    throw err;
+  }
+}
+
+function toast(message, type = 'info') {
+  const container = document.getElementById('toastContainer');
+  const icons = { success: '\u2713', error: '\u2717', info: '\u24D8' };
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.innerHTML = `<span class="toast-icon">${icons[type] || icons.info}</span> <span>${escHtml(message)}</span>`;
+  container.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 300ms'; setTimeout(() => el.remove(), 300); }, 4000);
+}
+
+function escHtml(s) {
+  if (s == null) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function formatDate(d) {
+  if (!d) return '-';
+  const dt = new Date(d);
+  if (isNaN(dt)) return d;
+  return dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function statusBadge(status) {
+  const map = {
+    draft: 'badge-info', approved: 'badge-accent', published: 'badge-success',
+    rejected: 'badge-error', online: 'badge-success', stopped: 'badge-error',
+    errored: 'badge-error', active: 'badge-success', inactive: 'badge-muted',
+  };
+  return `<span class="badge ${map[status] || 'badge-muted'}">${escHtml(status)}</span>`;
+}
+
+function confirm(title, message) {
+  return new Promise(resolve => {
+    const overlay = document.getElementById('modalOverlay');
+    const content = document.getElementById('modalContent');
+    content.innerHTML = `
+      <div class="modal-title">${escHtml(title)}</div>
+      <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:8px;">${escHtml(message)}</p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="modalCancel">Cancel</button>
+        <button class="btn btn-danger" id="modalConfirm">Confirm</button>
+      </div>`;
+    overlay.classList.add('open');
+    content.querySelector('#modalCancel').onclick = () => { overlay.classList.remove('open'); resolve(false); };
+    content.querySelector('#modalConfirm').onclick = () => { overlay.classList.remove('open'); resolve(true); };
+  });
+}
+
+function openModal(html) {
+  const overlay = document.getElementById('modalOverlay');
+  document.getElementById('modalContent').innerHTML = html;
+  overlay.classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+// =============================================================================
+// --- Tag Input Component ---
+// =============================================================================
+
+function createTagInput(containerId, initialValues = []) {
+  const container = document.getElementById(containerId);
+  if (!container) return { getValues: () => [], setValues: () => {} };
+
+  let values = [...initialValues];
+
+  function render() {
+    container.innerHTML = '';
+    const wrap = document.createElement('div');
+    wrap.className = 'tag-input-wrap';
+
+    values.forEach((val, i) => {
+      const tag = document.createElement('span');
+      tag.className = 'tag-item';
+      tag.innerHTML = `${escHtml(val)} <span class="tag-remove" data-idx="${i}">\u00d7</span>`;
+      wrap.appendChild(tag);
+    });
+
+    const input = document.createElement('input');
+    input.className = 'tag-input-field';
+    input.placeholder = 'Type and press Enter...';
+    input.addEventListener('keydown', (e) => {
+      if ((e.key === 'Enter' || e.key === ',') && input.value.trim()) {
+        e.preventDefault();
+        const v = input.value.trim().replace(/,$/,'');
+        if (v && !values.includes(v)) { values.push(v); render(); }
+      }
+      if (e.key === 'Backspace' && !input.value && values.length) {
+        values.pop();
+        render();
+      }
+    });
+    wrap.appendChild(input);
+
+    wrap.addEventListener('click', (e) => {
+      if (e.target.classList.contains('tag-remove')) {
+        values.splice(parseInt(e.target.dataset.idx), 1);
+        render();
+      } else {
+        input.focus();
+      }
+    });
+
+    container.appendChild(wrap);
+  }
+
+  render();
+
+  return {
+    getValues: () => [...values],
+    setValues: (v) => { values = [...v]; render(); },
+  };
+}
+
+// =============================================================================
+// --- Tab Navigation ---
+// =============================================================================
+
+const tabs = document.querySelectorAll('.tab-btn');
+const panels = document.querySelectorAll('.tab-panel');
+const tabLoaders = {};
+
+tabs.forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tabId = btn.dataset.tab;
+    tabs.forEach(t => t.classList.remove('active'));
+    panels.forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(`panel-${tabId}`).classList.add('active');
+    if (tabLoaders[tabId]) tabLoaders[tabId]();
+  });
+});
+
+// =============================================================================
+// --- Tab: Overview ---
+// =============================================================================
+
+tabLoaders.overview = async function() {
+  const loading = document.getElementById('overviewLoading');
+  const content = document.getElementById('overviewContent');
+  loading.style.display = 'flex';
+  content.style.display = 'none';
+  try {
+    const data = await apiFetch('/overview');
+    renderOverview(data);
+    content.style.display = 'block';
+  } catch (err) {
+    loading.innerHTML = `<span style="color:var(--error);">Failed to load overview: ${escHtml(err.message)}</span>`;
+  } finally {
+    if (content.style.display === 'block') loading.style.display = 'none';
+  }
+};
+
+function renderOverview(data) {
+  document.getElementById('engineName').textContent = data.name || 'Content Engine';
+  document.getElementById('engineDesc').textContent = data.description || '';
+  document.getElementById('engineStatus').innerHTML = statusBadge(data.status || 'unknown');
+
+  // PM2
+  const pm2 = data.pm2 || {};
+  document.getElementById('pm2Stats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Status</div><div class="stat-value">${statusBadge(pm2.status || 'unknown')}</div></div>
+    <div class="stat-card"><div class="stat-label">Uptime</div><div class="stat-value" style="font-size:1.3rem;">${escHtml(pm2.uptime || '-')}</div></div>
+    <div class="stat-card"><div class="stat-label">Memory</div><div class="stat-value" style="font-size:1.3rem;">${escHtml(pm2.memory || '-')}</div></div>
+    <div class="stat-card"><div class="stat-label">Restarts</div><div class="stat-value">${pm2.restarts != null ? pm2.restarts : '-'}</div></div>`;
+
+  // DB
+  const db = data.db || {};
+  document.getElementById('dbStats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Total Posts</div><div class="stat-value">${db.total_posts != null ? db.total_posts : '-'}</div></div>
+    <div class="stat-card"><div class="stat-label">Engagements</div><div class="stat-value">${db.total_engagements != null ? db.total_engagements : '-'}</div></div>
+    <div class="stat-card"><div class="stat-label">Learnings</div><div class="stat-value">${db.total_learnings != null ? db.total_learnings : '-'}</div></div>
+    <div class="stat-card"><div class="stat-label">Topics</div><div class="stat-value">${db.total_topics != null ? db.total_topics : '-'}</div></div>`;
+
+  // Posts by status
+  const pbs = data.posts_by_status || {};
+  document.getElementById('postStatusBadges').innerHTML = Object.entries(pbs)
+    .map(([s, c]) => `<span class="badge ${
+      s === 'published' ? 'badge-success' : s === 'approved' ? 'badge-accent' : s === 'rejected' ? 'badge-error' : 'badge-info'
+    }">${escHtml(s)}: ${c}</span>`).join('');
+
+  // Recent posts
+  const posts = data.recent_posts || [];
+  document.getElementById('recentPostsBody').innerHTML = posts.length
+    ? posts.map(p => `<tr>
+        <td><code>${escHtml(p.id)}</code></td>
+        <td>${escHtml(p.outlet || p.page || '-')}</td>
+        <td class="truncate">${escHtml(p.headline || p.body?.substring(0, 60) || '-')}</td>
+        <td>${statusBadge(p.status)}</td>
+        <td style="color:var(--text-dim)">${formatDate(p.created_at)}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="5" class="empty-state">No posts yet</td></tr>';
+
+  // Topics
+  const topics = data.top_topics || [];
+  document.getElementById('topTopics').innerHTML = topics.length
+    ? topics.map(t => `<div class="flex-between" style="padding:6px 0; border-bottom:1px solid rgba(51,65,85,0.3);">
+        <span>${escHtml(t.topic_key || t.title || t.id)}</span>
+        <span class="badge badge-muted">${t.cover_count || 0} posts</span>
+      </div>`).join('')
+    : '<div class="empty-state"><span class="icon">&#128203;</span>No topics tracked yet</div>';
+}
+
+// =============================================================================
+// --- Tab: Outlets ---
+// =============================================================================
+
+let outletsData = [];
+
+tabLoaders.outlets = async function() {
+  const loading = document.getElementById('outletsLoading');
+  const grid = document.getElementById('outletsGrid');
+  loading.style.display = 'flex';
+  grid.innerHTML = '';
+  try {
+    outletsData = await apiFetch('/outlets');
+    renderOutlets();
+  } catch (err) {
+    loading.innerHTML = `<span style="color:var(--error);">Failed to load: ${escHtml(err.message)}</span>`;
+  } finally {
+    loading.style.display = 'none';
+  }
+};
+
+function renderOutlets() {
+  const grid = document.getElementById('outletsGrid');
+  if (!outletsData.length) {
+    grid.innerHTML = '<div class="empty-state"><span class="icon">&#128226;</span>No outlets configured</div>';
+    return;
+  }
+  grid.innerHTML = outletsData.map((o, idx) => `
+    <div class="card" id="outlet-card-${idx}">
+      <div class="flex-between mb-sm">
+        <div style="font-weight:600; font-size:1rem;">${escHtml(o.name)}</div>
+        <label class="toggle">
+          <input type="checkbox" ${o.active ? 'checked' : ''} onchange="toggleOutlet('${escHtml(o.id)}', this.checked)" />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:12px;">
+        ${statusBadge(o.platform)} ${o.format ? statusBadge(o.format) : ''}
+      </div>
+      <div style="font-size:0.8rem; color:var(--text-dim); margin-bottom:4px;">Schedule: ${escHtml(o.cron_label || o.cron || '-')}</div>
+      <div style="font-size:0.8rem; color:var(--text-dim); margin-bottom:4px;">Page: ${escHtml(o.page || '-')}</div>
+      <div style="font-size:0.8rem; color:var(--text-dim); margin-bottom:4px;">ID Prefix: ${escHtml(o.id_prefix || '-')}</div>
+      ${o.goal ? `<div style="font-size:0.8rem; color:var(--accent); margin-top:8px; margin-bottom:12px; font-style:italic; border-left:2px solid var(--accent); padding-left:8px;">Goal: ${escHtml(o.goal.substring(0, 150))}${o.goal.length > 150 ? '...' : ''}</div>` : '<div style="margin-bottom:12px;"></div>'}
+      <div class="flex-row gap-sm">
+        <button class="btn btn-secondary btn-sm" onclick="openOutletForm('${escHtml(o.id)}')">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteOutlet('${escHtml(o.id)}')">Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openOutletForm(editId) {
+  const o = editId ? outletsData.find(x => x.id === editId) : {};
+  const isNew = !editId;
+  openModal(`
+    <div class="modal-title">${isNew ? 'Add Outlet' : 'Edit Outlet'}</div>
+    <div class="form-inline">
+      <div class="form-group"><label>ID</label><input class="form-input" id="of_id" value="${escHtml(o.id || '')}" ${isNew ? '' : 'readonly style="opacity:0.6"'} /></div>
+      <div class="form-group"><label>Name</label><input class="form-input" id="of_name" value="${escHtml(o.name || '')}" /></div>
+    </div>
+    <div class="form-inline">
+      <div class="form-group"><label>Platform</label>
+        <select class="form-select" id="of_platform">
+          <option value="linkedin" ${o.platform==='linkedin'?'selected':''}>linkedin</option>
+          <option value="blog" ${o.platform==='blog'?'selected':''}>blog</option>
+          <option value="newsletter" ${o.platform==='newsletter'?'selected':''}>newsletter</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Format</label>
+        <select class="form-select" id="of_format">
+          <option value="linkedin_post" ${o.format==='linkedin_post'?'selected':''}>linkedin_post</option>
+          <option value="blog_article" ${o.format==='blog_article'?'selected':''}>blog_article</option>
+          <option value="newsletter" ${o.format==='newsletter'?'selected':''}>newsletter</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-inline">
+      <div class="form-group"><label>Page</label><input class="form-input" id="of_page" value="${escHtml(o.page || '')}" /></div>
+      <div class="form-group"><label>ID Prefix</label><input class="form-input" id="of_id_prefix" value="${escHtml(o.id_prefix || '')}" /></div>
+    </div>
+    <div class="form-group"><label>Specialist Role</label><input class="form-input" id="of_specialist" value="${escHtml(o.specialist_role || '')}" /></div>
+    <div class="form-group"><label>Brand Guardian Role</label><input class="form-input" id="of_brand_guardian" value="${escHtml(o.brand_guardian_role || '')}" /></div>
+    <div class="form-inline">
+      <div class="form-group"><label>Cron</label><input class="form-input" id="of_cron" value="${escHtml(o.cron || '')}" placeholder="0 8 * * 1,3,5" /></div>
+      <div class="form-group"><label>Cron Label</label><input class="form-input" id="of_cron_label" value="${escHtml(o.cron_label || '')}" placeholder="Mon/Wed/Fri 08:00" /></div>
+    </div>
+    <div class="form-group"><label>Context Keys (comma separated)</label><input class="form-input" id="of_context_keys" value="${escHtml((o.context_keys || []).join(', '))}" /></div>
+    <div class="form-group"><label>Short-Term Goal</label><textarea class="form-input" id="of_goal" rows="3" placeholder="What should this outlet achieve right now? e.g. 'Drive free trial signups. Emphasize the 14-day trial and time savings.'">${escHtml(o.goal || '')}</textarea><div style="font-size:0.75rem; color:var(--text-dim); margin-top:4px;">Injected into every AI call for this outlet. Steers angle selection, CTA, and emphasis.</div></div>
+    <div class="form-group">
+      <label class="form-check"><input type="checkbox" id="of_active" ${o.active !== false ? 'checked' : ''} /> Active</label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveOutlet(${isNew ? 'true' : 'false'}, '${escHtml(editId || '')}')">${isNew ? 'Create' : 'Save'}</button>
+    </div>
+  `);
+}
+
+async function saveOutlet(isNew, editId) {
+  const payload = {
+    id: document.getElementById('of_id').value.trim(),
+    name: document.getElementById('of_name').value.trim(),
+    platform: document.getElementById('of_platform').value,
+    format: document.getElementById('of_format').value,
+    page: document.getElementById('of_page').value.trim(),
+    id_prefix: document.getElementById('of_id_prefix').value.trim(),
+    specialist_role: document.getElementById('of_specialist').value.trim(),
+    brand_guardian_role: document.getElementById('of_brand_guardian').value.trim(),
+    cron: document.getElementById('of_cron').value.trim(),
+    cron_label: document.getElementById('of_cron_label').value.trim(),
+    context_keys: document.getElementById('of_context_keys').value.split(',').map(s => s.trim()).filter(Boolean),
+    goal: document.getElementById('of_goal').value.trim(),
+    active: document.getElementById('of_active').checked,
+  };
+  if (!payload.id || !payload.name) { toast('ID and Name are required', 'error'); return; }
+  try {
+    if (isNew) {
+      await apiFetch('/outlets', { method: 'POST', body: JSON.stringify(payload) });
+      toast('Outlet created', 'success');
+    } else {
+      await apiFetch(`/outlets/${editId}`, { method: 'PUT', body: JSON.stringify(payload) });
+      toast('Outlet updated', 'success');
+    }
+    closeModal();
+    tabLoaders.outlets();
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+async function deleteOutlet(id) {
+  if (await confirm('Delete Outlet', `Are you sure you want to delete outlet "${id}"? This cannot be undone.`)) {
+    try {
+      await apiFetch(`/outlets/${id}`, { method: 'DELETE' });
+      toast('Outlet deleted', 'success');
+      tabLoaders.outlets();
+    } catch (err) { toast(err.message, 'error'); }
+  }
+}
+
+async function toggleOutlet(id, active) {
+  try {
+    await apiFetch(`/outlets/${id}`, { method: 'PUT', body: JSON.stringify({ active }) });
+    toast(`Outlet ${active ? 'activated' : 'deactivated'}`, 'success');
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+// =============================================================================
+// --- Tab: Context ---
+// =============================================================================
+
+let contextFiles = [];
+let selectedContextFile = null;
+let contextDirty = false;
+
+tabLoaders.context = async function() {
+  try {
+    contextFiles = await apiFetch('/context');
+    renderContextFileList();
+  } catch (err) { toast('Failed to load context files: ' + err.message, 'error'); }
+};
+
+function renderContextFileList() {
+  const list = document.getElementById('contextFileList');
+  list.innerHTML = contextFiles.map(f => `
+    <div class="context-file-item ${selectedContextFile === f ? 'active' : ''}" onclick="selectContextFile('${escHtml(f)}')">
+      <span>${escHtml(f)}</span>
+      <button class="del-btn" onclick="event.stopPropagation(); deleteContextFile('${escHtml(f)}')" title="Delete">\u00d7</button>
+    </div>
+  `).join('');
+}
+
+async function selectContextFile(name) {
+  if (contextDirty) {
+    if (!window.nativeConfirm('You have unsaved changes. Discard?')) return;
+  }
+  selectedContextFile = name;
+  renderContextFileList();
+  try {
+    const content = await apiFetch(`/context/${encodeURIComponent(name)}`);
+    const ta = document.getElementById('contextTextarea');
+    ta.value = typeof content === 'string' ? content : (content.content || '');
+    ta.disabled = false;
+    document.getElementById('contextFileName').textContent = name;
+    document.getElementById('contextSaveBtn').disabled = false;
+    document.getElementById('contextAutoSave').textContent = '';
+    contextDirty = false;
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+// Use native confirm to avoid conflict with our custom confirm
+window.nativeConfirm = window.confirm;
+
+document.getElementById('contextTextarea').addEventListener('input', () => {
+  contextDirty = true;
+  document.getElementById('contextAutoSave').textContent = 'Unsaved changes';
+});
+
+async function saveContextFile() {
+  if (!selectedContextFile) return;
+  try {
+    await apiFetch(`/context/${encodeURIComponent(selectedContextFile)}`, {
+      method: 'PUT',
+      body: JSON.stringify({ content: document.getElementById('contextTextarea').value }),
+    });
+    toast('File saved', 'success');
+    contextDirty = false;
+    document.getElementById('contextAutoSave').textContent = 'Saved';
+    setTimeout(() => { document.getElementById('contextAutoSave').textContent = ''; }, 2000);
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function newContextFile() {
+  openModal(`
+    <div class="modal-title">New Context File</div>
+    <div class="form-group"><label>File Name</label><input class="form-input" id="newCtxName" placeholder="e.g., my_context.md" /></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="createContextFile()">Create</button>
+    </div>
+  `);
+}
+
+async function createContextFile() {
+  const name = document.getElementById('newCtxName').value.trim();
+  if (!name) { toast('File name is required', 'error'); return; }
+  try {
+    await apiFetch('/context', { method: 'POST', body: JSON.stringify({ name, content: '' }) });
+    toast('File created', 'success');
+    closeModal();
+    tabLoaders.context();
+    setTimeout(() => selectContextFile(name), 200);
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function deleteContextFile(name) {
+  if (await confirm('Delete File', `Delete "${name}"? This cannot be undone.`)) {
+    try {
+      await apiFetch(`/context/${encodeURIComponent(name)}`, { method: 'DELETE' });
+      toast('File deleted', 'success');
+      if (selectedContextFile === name) {
+        selectedContextFile = null;
+        document.getElementById('contextTextarea').value = '';
+        document.getElementById('contextTextarea').disabled = true;
+        document.getElementById('contextFileName').textContent = 'Select a file';
+        document.getElementById('contextSaveBtn').disabled = true;
+      }
+      tabLoaders.context();
+    } catch (err) { toast(err.message, 'error'); }
+  }
+}
+
+// =============================================================================
+// --- Tab: Voice & Brand ---
+// =============================================================================
+
+let voiceTagInputs = {};
+
+tabLoaders.voice = async function() {
+  const loading = document.getElementById('voiceLoading');
+  const content = document.getElementById('voiceContent');
+  loading.style.display = 'flex';
+  content.style.display = 'none';
+  try {
+    const data = await apiFetch('/voice');
+    const voice = data.voice || {};
+    const founder = data.founder || {};
+
+    document.getElementById('voiceTone').value = voice.tone || '';
+    document.getElementById('voicePersonality').value = voice.personality || '';
+    document.getElementById('voicePostStructure').value = voice.post_structure || '';
+
+    voiceTagInputs.banned = createTagInput('voiceBannedWords', voice.banned_words || []);
+    voiceTagInputs.reqHash = createTagInput('voiceRequiredHashtags', voice.required_hashtags || []);
+    voiceTagInputs.rotHash = createTagInput('voiceRotatingHashtags', voice.rotating_hashtags || []);
+
+    document.getElementById('founderName').value = founder.name || '';
+    document.getElementById('founderFullName').value = founder.full_name || '';
+    document.getElementById('founderTitle').value = founder.title || '';
+    document.getElementById('founderBackground').value = founder.background || '';
+    document.getElementById('founderCommentRules').value = founder.comment_rules || '';
+
+    content.style.display = 'block';
+  } catch (err) {
+    loading.innerHTML = `<span style="color:var(--error);">Failed to load: ${escHtml(err.message)}</span>`;
+  } finally {
+    if (content.style.display === 'block') loading.style.display = 'none';
+  }
+};
+
+async function saveVoice() {
+  try {
+    await apiFetch('/voice', {
+      method: 'PUT',
+      body: JSON.stringify({
+        voice: {
+          tone: document.getElementById('voiceTone').value,
+          personality: document.getElementById('voicePersonality').value,
+          post_structure: document.getElementById('voicePostStructure').value,
+          banned_words: voiceTagInputs.banned.getValues(),
+          required_hashtags: voiceTagInputs.reqHash.getValues(),
+          rotating_hashtags: voiceTagInputs.rotHash.getValues(),
+        }
+      }),
+    });
+    toast('Voice settings saved', 'success');
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function saveFounder() {
+  try {
+    await apiFetch('/voice', {
+      method: 'PUT',
+      body: JSON.stringify({
+        founder: {
+          name: document.getElementById('founderName').value,
+          full_name: document.getElementById('founderFullName').value,
+          title: document.getElementById('founderTitle').value,
+          background: document.getElementById('founderBackground').value,
+          comment_rules: document.getElementById('founderCommentRules').value,
+        }
+      }),
+    });
+    toast('Founder settings saved', 'success');
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+// =============================================================================
+// --- Tab: News Sources ---
+// =============================================================================
+
+let newsSourcesData = [];
+
+tabLoaders.news = async function() {
+  const loading = document.getElementById('newsLoading');
+  const content = document.getElementById('newsContent');
+  loading.style.display = 'flex';
+  content.style.display = 'none';
+  try {
+    const data = await apiFetch('/news-sources');
+    newsSourcesData = data.sources || [];
+    const config = data.config || {};
+
+    document.getElementById('newsMaxPerSource').value = config.max_per_source || '';
+    document.getElementById('newsTier1Quota').value = config.tier_quotas?.tier1 ?? '';
+    document.getElementById('newsTier2Quota').value = config.tier_quotas?.tier2 ?? '';
+    document.getElementById('newsTier3Quota').value = config.tier_quotas?.tier3 ?? '';
+    document.getElementById('newsRatio').value = config.news_ratio ?? '';
+
+    renderNewsSources();
+    content.style.display = 'block';
+  } catch (err) {
+    loading.innerHTML = `<span style="color:var(--error);">Failed to load: ${escHtml(err.message)}</span>`;
+  } finally {
+    if (content.style.display === 'block') loading.style.display = 'none';
+  }
+};
+
+function renderNewsSources() {
+  const body = document.getElementById('newsSourcesBody');
+  body.innerHTML = newsSourcesData.map((s, i) => `
+    <tr id="news-row-${i}">
+      <td><input class="form-input" value="${escHtml(s.name || '')}" data-field="name" data-idx="${i}" style="min-width:120px" /></td>
+      <td><input class="form-input" value="${escHtml(s.url || '')}" data-field="url" data-idx="${i}" style="min-width:200px" /></td>
+      <td><select class="form-select" data-field="tier" data-idx="${i}" style="width:70px">
+        <option value="1" ${s.tier==1?'selected':''}>1</option>
+        <option value="2" ${s.tier==2?'selected':''}>2</option>
+        <option value="3" ${s.tier==3?'selected':''}>3</option>
+      </select></td>
+      <td><input class="form-input" value="${escHtml((s.topics || []).join(', '))}" data-field="topics" data-idx="${i}" style="min-width:150px" /></td>
+      <td><button class="btn btn-danger btn-sm btn-icon" onclick="removeNewsSource(${i})" title="Delete">\u00d7</button></td>
+    </tr>
+  `).join('');
+
+  body.querySelectorAll('input, select').forEach(el => {
+    el.addEventListener('change', () => {
+      const idx = parseInt(el.dataset.idx);
+      const field = el.dataset.field;
+      if (field === 'topics') {
+        newsSourcesData[idx][field] = el.value.split(',').map(s => s.trim()).filter(Boolean);
+      } else if (field === 'tier') {
+        newsSourcesData[idx][field] = parseInt(el.value);
+      } else {
+        newsSourcesData[idx][field] = el.value;
+      }
+      saveNewsSources();
+    });
+  });
+}
+
+function addNewsSource() {
+  newsSourcesData.push({ name: '', url: '', tier: 1, topics: [] });
+  renderNewsSources();
+  toast('New row added - fill in the details', 'info');
+}
+
+async function removeNewsSource(idx) {
+  if (await confirm('Remove Source', `Remove "${newsSourcesData[idx]?.name || 'this source'}"?`)) {
+    newsSourcesData.splice(idx, 1);
+    renderNewsSources();
+    saveNewsSources();
+  }
+}
+
+async function saveNewsSources() {
+  try {
+    await apiFetch('/news-sources', { method: 'PUT', body: JSON.stringify({ sources: newsSourcesData }) });
+    toast('News sources saved', 'success');
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function saveNewsConfig() {
+  try {
+    await apiFetch('/news-sources/config', {
+      method: 'PUT',
+      body: JSON.stringify({
+        max_per_source: parseInt(document.getElementById('newsMaxPerSource').value) || 3,
+        tier_quotas: {
+          tier1: parseInt(document.getElementById('newsTier1Quota').value) || 3,
+          tier2: parseInt(document.getElementById('newsTier2Quota').value) || 2,
+          tier3: parseInt(document.getElementById('newsTier3Quota').value) || 1,
+        },
+        news_ratio: parseFloat(document.getElementById('newsRatio').value) || 0.6,
+      }),
+    });
+    toast('News config saved', 'success');
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+// =============================================================================
+// --- Tab: Community ---
+// =============================================================================
+
+let communityData = {};
+let scannerKeywordsInput = null;
+
+tabLoaders.community = async function() {
+  const loading = document.getElementById('communityLoading');
+  const content = document.getElementById('communityContent');
+  loading.style.display = 'flex';
+  content.style.display = 'none';
+  try {
+    communityData = await apiFetch('/community');
+    const reddit = communityData.reddit || {};
+    const scanner = communityData.scanner || {};
+
+    document.getElementById('redditEnabled').checked = reddit.enabled !== false;
+    document.getElementById('redditMaxComments').value = reddit.max_comments_per_scan || '';
+    document.getElementById('redditIdeasSchedule').value = reddit.ideas_schedule || '';
+
+    renderSubreddits(1, reddit.tier1_subreddits || []);
+    renderSubreddits(2, reddit.tier2_subreddits || []);
+
+    document.getElementById('scannerEnabled').checked = scanner.enabled !== false;
+    document.getElementById('scannerSchedule').value = scanner.schedule || '';
+    document.getElementById('scannerMaxEngagements').value = scanner.max_engagements_per_scan || '';
+
+    scannerKeywordsInput = createTagInput('scannerKeywords', scanner.keywords || []);
+
+    content.style.display = 'block';
+  } catch (err) {
+    loading.innerHTML = `<span style="color:var(--error);">Failed to load: ${escHtml(err.message)}</span>`;
+  } finally {
+    if (content.style.display === 'block') loading.style.display = 'none';
+  }
+};
+
+function renderSubreddits(tier, subs) {
+  const body = document.getElementById(`tier${tier}Subs`);
+  body.innerHTML = subs.map((s, i) => `
+    <tr>
+      <td><input class="form-input" value="${escHtml(s.name || '')}" data-tier="${tier}" data-idx="${i}" data-field="name" onchange="updateSubreddit(this)" /></td>
+      <td><label class="form-check"><input type="checkbox" ${s.pitch_allowed ? 'checked' : ''} data-tier="${tier}" data-idx="${i}" data-field="pitch_allowed" onchange="updateSubreddit(this)" /></label></td>
+      <td><input class="form-input" value="${escHtml(s.strategy || '')}" data-tier="${tier}" data-idx="${i}" data-field="strategy" onchange="updateSubreddit(this)" /></td>
+      <td><input class="form-input" value="${escHtml(s.schedule || '')}" data-tier="${tier}" data-idx="${i}" data-field="schedule" onchange="updateSubreddit(this)" /></td>
+      <td><button class="btn btn-danger btn-sm btn-icon" onclick="removeSubreddit(${tier}, ${i})">\u00d7</button></td>
+    </tr>
+  `).join('') || '<tr><td colspan="5" style="color:var(--text-dim); text-align:center; padding:12px;">No subreddits configured</td></tr>';
+}
+
+function updateSubreddit(el) {
+  const tier = parseInt(el.dataset.tier);
+  const idx = parseInt(el.dataset.idx);
+  const field = el.dataset.field;
+  const key = tier === 1 ? 'tier1_subreddits' : 'tier2_subreddits';
+  if (!communityData.reddit) communityData.reddit = {};
+  if (!communityData.reddit[key]) communityData.reddit[key] = [];
+  if (!communityData.reddit[key][idx]) communityData.reddit[key][idx] = {};
+  communityData.reddit[key][idx][field] = field === 'pitch_allowed' ? el.checked : el.value;
+}
+
+function addSubreddit(tier) {
+  const key = tier === 1 ? 'tier1_subreddits' : 'tier2_subreddits';
+  if (!communityData.reddit) communityData.reddit = {};
+  if (!communityData.reddit[key]) communityData.reddit[key] = [];
+  communityData.reddit[key].push({ name: '', pitch_allowed: tier === 2, strategy: '', schedule: '' });
+  renderSubreddits(tier, communityData.reddit[key]);
+  toast('New subreddit row added', 'info');
+}
+
+async function removeSubreddit(tier, idx) {
+  const key = tier === 1 ? 'tier1_subreddits' : 'tier2_subreddits';
+  if (await confirm('Remove Subreddit', `Remove this subreddit from Tier ${tier}?`)) {
+    communityData.reddit[key].splice(idx, 1);
+    renderSubreddits(tier, communityData.reddit[key]);
+  }
+}
+
+async function saveCommunity() {
+  try {
+    const payload = {
+      reddit: {
+        enabled: document.getElementById('redditEnabled').checked,
+        max_comments_per_scan: parseInt(document.getElementById('redditMaxComments').value) || 5,
+        ideas_schedule: document.getElementById('redditIdeasSchedule').value,
+        tier1_subreddits: communityData.reddit?.tier1_subreddits || [],
+        tier2_subreddits: communityData.reddit?.tier2_subreddits || [],
+      },
+      scanner: {
+        enabled: document.getElementById('scannerEnabled').checked,
+        schedule: document.getElementById('scannerSchedule').value,
+        max_engagements_per_scan: parseInt(document.getElementById('scannerMaxEngagements').value) || 5,
+        keywords: scannerKeywordsInput ? scannerKeywordsInput.getValues() : [],
+      },
+    };
+    await apiFetch('/community', { method: 'PUT', body: JSON.stringify(payload) });
+    toast('Community settings saved', 'success');
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+// =============================================================================
+// --- Tab: Topics ---
+// =============================================================================
+
+let topicsData = [];
+
+tabLoaders.topics = async function() {
+  const loading = document.getElementById('topicsLoading');
+  const content = document.getElementById('topicsContent');
+  loading.style.display = 'flex';
+  content.style.display = 'none';
+  try {
+    topicsData = await apiFetch('/topics');
+    renderTopics();
+    content.style.display = 'block';
+  } catch (err) {
+    loading.innerHTML = `<span style="color:var(--error);">Failed to load: ${escHtml(err.message)}</span>`;
+  } finally {
+    if (content.style.display === 'block') loading.style.display = 'none';
+  }
+};
+
+function renderTopics() {
+  const body = document.getElementById('topicsBody');
+  body.innerHTML = topicsData.map((t, i) => `
+    <tr>
+      <td><code>${escHtml(t.id || '')}</code></td>
+      <td>${escHtml(t.category || '-')}</td>
+      <td>${escHtml(t.title || '-')}</td>
+      <td class="truncate">${escHtml(t.angle || '-')}</td>
+      <td>${(t.outlets || []).map(o => `<span class="badge badge-accent" style="margin-right:4px;">${escHtml(o)}</span>`).join('') || '-'}</td>
+      <td>
+        <div class="flex-row gap-sm">
+          <button class="btn btn-secondary btn-sm" onclick="editTopic(${i})">Edit</button>
+          <button class="btn btn-danger btn-sm btn-icon" onclick="deleteTopic(${i})">\u00d7</button>
+        </div>
+      </td>
+    </tr>
+  `).join('') || '<tr><td colspan="6" class="empty-state">No topics configured</td></tr>';
+}
+
+function addTopic() { editTopic(-1); }
+
+function editTopic(idx) {
+  const t = idx >= 0 ? topicsData[idx] : {};
+  const isNew = idx < 0;
+  openModal(`
+    <div class="modal-title">${isNew ? 'Add Topic' : 'Edit Topic'}</div>
+    <div class="form-inline">
+      <div class="form-group"><label>ID</label><input class="form-input" id="tf_id" value="${escHtml(t.id || '')}" /></div>
+      <div class="form-group"><label>Category</label><input class="form-input" id="tf_category" value="${escHtml(t.category || '')}" placeholder="e.g., freight, logistics" /></div>
+    </div>
+    <div class="form-group"><label>Title</label><input class="form-input" id="tf_title" value="${escHtml(t.title || '')}" /></div>
+    <div class="form-group"><label>Angle</label><textarea class="form-textarea" id="tf_angle" rows="3">${escHtml(t.angle || '')}</textarea></div>
+    <div class="form-group"><label>Outlets (comma separated)</label><input class="form-input" id="tf_outlets" value="${escHtml((t.outlets || []).join(', '))}" /></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveTopic(${idx})">Save</button>
+    </div>
+  `);
+}
+
+async function saveTopic(idx) {
+  const payload = {
+    id: document.getElementById('tf_id').value.trim(),
+    category: document.getElementById('tf_category').value.trim(),
+    title: document.getElementById('tf_title').value.trim(),
+    angle: document.getElementById('tf_angle').value.trim(),
+    outlets: document.getElementById('tf_outlets').value.split(',').map(s => s.trim()).filter(Boolean),
+  };
+  if (!payload.id || !payload.title) { toast('ID and Title are required', 'error'); return; }
+  try {
+    if (idx >= 0) {
+      await apiFetch(`/topics/${encodeURIComponent(topicsData[idx].id)}`, { method: 'PUT', body: JSON.stringify(payload) });
+    } else {
+      await apiFetch('/topics', { method: 'POST', body: JSON.stringify(payload) });
+    }
+    toast('Topic saved', 'success');
+    closeModal();
+    tabLoaders.topics();
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function deleteTopic(idx) {
+  if (await confirm('Delete Topic', `Delete topic "${topicsData[idx]?.title || topicsData[idx]?.id}"?`)) {
+    try {
+      await apiFetch(`/topics/${encodeURIComponent(topicsData[idx].id)}`, { method: 'DELETE' });
+      toast('Topic deleted', 'success');
+      tabLoaders.topics();
+    } catch (err) { toast(err.message, 'error'); }
+  }
+}
+
+// =============================================================================
+// --- Tab: Schedule ---
+// =============================================================================
+
+tabLoaders.schedule = async function() {
+  const loading = document.getElementById('scheduleLoading');
+  const content = document.getElementById('scheduleContent');
+  loading.style.display = 'flex';
+  content.style.display = 'none';
+  try {
+    const data = await apiFetch('/schedule');
+    renderSchedule(data);
+    content.style.display = 'block';
+  } catch (err) {
+    loading.innerHTML = `<span style="color:var(--error);">Failed to load: ${escHtml(err.message)}</span>`;
+  } finally {
+    if (content.style.display === 'block') loading.style.display = 'none';
+  }
+};
+
+function renderSchedule(data) {
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const items = data.schedules || data || [];
+
+  // Parse cron to day-of-week presence
+  function cronToDays(cron) {
+    if (!cron) return new Set();
+    const parts = cron.split(' ');
+    if (parts.length < 5) return new Set(days.map((_,i) => i));
+    const dow = parts[4];
+    if (dow === '*') return new Set([0,1,2,3,4,5,6]);
+    const active = new Set();
+    dow.split(',').forEach(d => {
+      if (d.includes('-')) {
+        const [a, b] = d.split('-').map(Number);
+        for (let i = a; i <= b; i++) active.add(i === 0 ? 6 : i - 1); // convert 1=Mon to 0-indexed
+      } else {
+        const n = parseInt(d);
+        active.add(n === 0 ? 6 : n - 1);
+      }
+    });
+    return active;
+  }
+
+  function cronToTime(cron) {
+    if (!cron) return '';
+    const parts = cron.split(' ');
+    if (parts.length < 2) return '';
+    const h = parts[1].padStart(2, '0');
+    const m = parts[0].padStart(2, '0');
+    return `${h}:${m}`;
+  }
+
+  const colors = ['#3b82f6', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#f97316'];
+
+  let html = '<div class="schedule-grid">';
+  // Header row
+  html += '<div class="schedule-cell schedule-header">Schedule</div>';
+  days.forEach(d => { html += `<div class="schedule-cell schedule-header">${d}</div>`; });
+
+  // Data rows
+  (Array.isArray(items) ? items : []).forEach((item, idx) => {
+    const activeDays = cronToDays(item.cron);
+    const time = cronToTime(item.cron);
+    const color = colors[idx % colors.length];
+    html += `<div class="schedule-cell schedule-label"><span class="schedule-dot" style="background:${color}"></span>${escHtml(item.name || item.label || item.id || 'Unknown')}</div>`;
+    days.forEach((_, di) => {
+      html += `<div class="schedule-cell">${activeDays.has(di) ? `<span style="color:${color}; font-size:0.8rem; font-weight:600;">${time || '\u2713'}</span>` : ''}</div>`;
+    });
+  });
+
+  html += '</div>';
+
+  if (!items.length) {
+    html = '<div class="empty-state"><span class="icon">&#9200;</span>No schedules configured</div>';
+  }
+
+  document.getElementById('scheduleGrid').innerHTML = html;
+}
+
+// =============================================================================
+// --- Tab: Logs & Feed ---
+// =============================================================================
+
+let logsInterval = null;
+
+tabLoaders.logs = function() {
+  refreshLogs();
+  if (logsInterval) clearInterval(logsInterval);
+  logsInterval = setInterval(refreshLogs, 30000);
+};
+
+async function refreshLogs() {
+  try {
+    const [pm2, tg] = await Promise.all([
+      apiFetch('/logs/pm2').catch(() => 'Failed to load PM2 logs'),
+      apiFetch('/logs/telegram').catch(() => 'Failed to load Telegram feed'),
+    ]);
+    const pm2El = document.getElementById('pm2Log');
+    const tgEl = document.getElementById('telegramLog');
+
+    if (typeof pm2 === 'string') {
+      pm2El.innerHTML = colorizeLogs(pm2);
+    } else if (pm2.lines) {
+      pm2El.innerHTML = colorizeLogs(pm2.lines.join('\n'));
+    }
+
+    if (typeof tg === 'string') {
+      tgEl.innerHTML = colorizeLogs(tg);
+    } else if (tg.messages) {
+      tgEl.innerHTML = colorizeLogs(tg.messages.map(m => `[${m.date || ''}] ${m.text || ''}`).join('\n'));
+    }
+  } catch (err) { /* silent */ }
+}
+
+function colorizeLogs(text) {
+  return escHtml(text).split('\n').map(line => {
+    if (/error|ERR|fail/i.test(line)) return `<span class="log-line-error">${line}</span>`;
+    if (/warn|WARN/i.test(line)) return `<span class="log-line-warn">${line}</span>`;
+    if (/info|INFO/i.test(line)) return `<span class="log-line-info">${line}</span>`;
+    if (/success|approved|published/i.test(line)) return `<span class="log-line-success">${line}</span>`;
+    return line;
+  }).join('\n');
+}
+
+function scrollLogBottom(id) {
+  const el = document.getElementById(id);
+  if (el) el.scrollTop = el.scrollHeight;
+}
+
+// =============================================================================
+// --- Initialization ---
+// =============================================================================
+
+// Load overview on start
+tabLoaders.overview();
+
+// Close modal on overlay click
+document.getElementById('modalOverlay').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) closeModal();
+});
+
+// Keyboard shortcut: Escape closes modal
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeModal();
+});
+</script>
+</body>
+</html>
